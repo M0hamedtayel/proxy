@@ -1,0 +1,123 @@
+# =====================================================================
+#  LiteLLM Proxy — Qwen 3.6 gateway
+#  كل الـ 12 سيرفر متعرّفين تحت اسم عام واحد: "qwen-3.6"
+#  LiteLLM بيوزّع الطلبات (load-balance) بينهم ويعمل cooldown
+#  للسيرفر اللي بيفشل تلقائيًا.
+#  المستخدم بيبعت model="qwen-3.6" بس.
+# =====================================================================
+
+model_list:
+  # 1
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-27B-Q4_K_M.gguf
+      api_base: http://163.7.144.55:8090/v1
+      api_key: "dummy"
+
+  # 2
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/qwen3.6-35b-a3b-uncensored
+      api_base: http://8.209.245.37:1234/v1
+      api_key: "dummy"
+
+  # 3  (فيه مسافة غريبة في اسم الموديل — llama.cpp بيتجاهل الاسم فمش مشكلة)
+  - model_name: qwen-3.6
+    litellm_params:
+      model: "openai/Qwen3.6-35B -A3B-Uncensored-HauhauCS-Aggressive-IQ2_M.gguf"
+      api_base: http://116.235.191.38:18081/v1
+      api_key: "dummy"
+
+  # 4
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B-A3B-uncensored-heretic-Native-MTP-Preserved-Q8_0.gguf
+      api_base: http://121.191.118.39:8080/v1
+      api_key: "dummy"
+
+  # 5
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/unsloth/Qwen3.6-35B-A3B
+      api_base: http://121.184.40.103:8002/v1
+      api_key: "dummy"
+
+  # 6
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-27B-Q6_K.gguf
+      api_base: http://131.113.37.67:8090/v1
+      api_key: "dummy"
+
+  # 7
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B
+      api_base: http://220.123.138.123:8000/v1
+      api_key: "dummy"
+
+  # 8
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6:35B-A3B-Claude
+      api_base: http://119.29.175.190:8090/v1
+      api_key: "dummy"
+
+  # 9
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf
+      api_base: http://111.22.117.69:9090/v1
+      api_key: "dummy"
+
+  # 10
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
+      api_base: http://1.183.222.6:8080/v1
+      api_key: "dummy"
+
+  # 11
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf
+      api_base: http://39.105.67.161:8080/v1
+      api_key: "dummy"
+
+  # 12
+  - model_name: qwen-3.6
+    litellm_params:
+      model: openai/Qwen3.6-35B-A3B-Q4_K_M.gguf
+      api_base: http://185.137.233.175:8080/v1
+      api_key: "dummy"
+
+# ---------------------------------------------------------------------
+#  إعدادات التوزيع (load balancing) + التعافي من الأعطال
+# ---------------------------------------------------------------------
+router_settings:
+  routing_strategy: least-busy      # يبعت للسيرفر الأقل انشغالًا
+  num_retries: 3                    # يعيد المحاولة على سيرفر تاني لو فشل
+  timeout: 600                      # ثواني — للردود الطويلة
+  allowed_fails: 3                  # كام فشل قبل ما يوقف السيرفر مؤقتًا
+  cooldown_time: 30                 # ثواني يقعد فيها السيرفر بره الخدمة بعد الفشل
+  enable_pre_call_checks: true      # يتأكد إن السيرفر شغّال قبل ما يبعتله
+
+# ---------------------------------------------------------------------
+#  إعدادات عامة للـ LiteLLM
+# ---------------------------------------------------------------------
+litellm_settings:
+  drop_params: true                 # يتجاهل أي param مش مدعوم بدل ما يرمي error
+  request_timeout: 600
+  set_verbose: false
+  # تسعير وهمي عشان يتحسب "استهلاك" لكل مفتاح (تتبّع الاستخدام / الفوترة).
+  # الأرقام دي بالدولار لكل توكن — غيّرها زي ما يناسبك أو سيبها 0.
+  # مثال: 1 مليون توكن input = 0.10$ و output = 0.30$
+  # (كل السيرفرات لوكال ببلاش، بس ده بيخليك تحاسب المشتركين لو حابب)
+
+# ---------------------------------------------------------------------
+#  المفتاح الرئيسي + قاعدة البيانات (بتيجي من ملف .env)
+# ---------------------------------------------------------------------
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # كل مفتاح بيتتبّع استهلاكه تلقائيًا في جدول LiteLLM_SpendLogs
